@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import { until as waitUntil } from '@kothar/core/test-wait'
 import { createAgent, parseCode } from './chrome-extension/agent.js'
 import { fakeChrome, socketWith } from './test-chrome.ts'
 import { CdpClient, Pages } from './client.ts'
-import { extensionId, EXTENSION_DIR, NOT_CONNECTED, type Relay, startRelay } from './relay.ts'
+import { chromeExtensionDir, extensionId, NOT_CONNECTED, type Relay, startRelay, writeChromeExtension } from './relay.ts'
 
 const dirs: string[] = []
 const cleanups: (() => unknown)[] = []
@@ -75,8 +75,9 @@ it('pairing codes carry the port and token, and only well-formed ones are taken'
 })
 
 it('the extension id comes from its manifest key, so it is the same wherever it is loaded from', () => {
-  const manifest = readFileSync(join(EXTENSION_DIR, 'manifest.json'), 'utf8')
+  const manifest = readFileSync(new URL('./chrome-extension/manifest.json', import.meta.url), 'utf8')
   expect(extensionId(manifest)).toMatch(/^[a-p]{32}$/)
+  expect(extensionId()).toBe(extensionId(manifest))
   expect(JSON.parse(manifest).permissions).toEqual(['tabs', 'tabGroups', 'debugger', 'storage', 'alarms'])
 })
 
@@ -324,3 +325,21 @@ it("the agents' endpoint refuses a wrong token and requests from web pages", asy
   expect((await fetch(`${url}/json/version`)).status).toBe(200)
 })
 
+
+it('writes the Chrome extension out of main.mjs into its own folder, byte for byte, for Load unpacked', () => {
+  const storage = mkdtempSync(join(tmpdir(), 'kothar-chrome-extension-'))
+  try {
+    const dir = writeChromeExtension(chromeExtensionDir(storage))
+    expect(dir).toBe(join(storage, 'chrome-extension'))
+    const source = new URL('./chrome-extension/', import.meta.url)
+    const names = readdirSync(source).filter((name) => !name.endsWith('.d.ts'))
+    expect(readdirSync(dir).sort()).toEqual(names.sort())
+    for (const name of names) expect(readFileSync(join(dir, name), 'utf8')).toBe(readFileSync(new URL(name, source), 'utf8'))
+    // A file changed by hand comes back as this release's on the next start.
+    writeFileSync(join(dir, 'popup.js'), 'changed')
+    writeChromeExtension(dir)
+    expect(readFileSync(join(dir, 'popup.js'), 'utf8')).toBe(readFileSync(new URL('popup.js', source), 'utf8'))
+  } finally {
+    rmSync(storage, { recursive: true, force: true })
+  }
+})

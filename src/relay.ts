@@ -16,17 +16,37 @@
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
-import { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import { WebSocket, WebSocketServer } from 'ws'
 
-export const EXTENSION_DIR = fileURLToPath(new URL('./chrome-extension', import.meta.url))
+import { CHROME_EXTENSION_FILES } from './chrome-extension-files.ts'
+
+// The Kothar Chrome extension's folder, inside this extension's own folder (host.storage.dir). Its files ride inside
+// main.mjs (chrome-extension-files.ts, from chrome-extension/), so the one file the Marketplace installs can lay them
+// out for Chrome's Load unpacked.
+export const chromeExtensionDir = (storageDir: string) => join(storageDir, 'chrome-extension')
+
+/** Writes the Chrome extension's files into dir, leaving any that already match alone, and returns dir. */
+export function writeChromeExtension(dir: string): string {
+  mkdirSync(dir, { recursive: true })
+  for (const [name, text] of Object.entries(CHROME_EXTENSION_FILES)) {
+    const file = join(dir, name)
+    let now: string | undefined
+    try {
+      now = readFileSync(file, 'utf8')
+    } catch {
+      // Not there yet.
+    }
+    if (now !== text) writeFileSync(file, text)
+  }
+  return dir
+}
 // A port of its own, so the pairing code stays the same across Kothar's restarts; another is picked if it's taken.
 export const DEFAULT_PORT = 41751
 const CALL_MS = 15_000
 
 // The extension's id comes from the key in its manifest, so it's the same wherever it's loaded unpacked from.
-export function extensionId(manifest = readFileSync(`${EXTENSION_DIR}/manifest.json`, 'utf8')): string {
+export function extensionId(manifest = CHROME_EXTENSION_FILES['manifest.json']!): string {
   const { key } = JSON.parse(manifest) as { key: string }
   const hex = createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)
   return [...hex].map((h) => String.fromCharCode(97 + parseInt(h, 16))).join('')

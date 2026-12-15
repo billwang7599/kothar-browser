@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { rmSync } from 'node:fs'
 import type { ChatDetail, Extension, ExtensionHost, ExtensionSetting, ExtensionTool, ExtensionView } from '@kothar/extension-api'
-import { EXTENSION_DIR, NOT_CONNECTED, type Relay, type RelayOptions, type RelayTab, startRelay } from './relay.ts'
+import { chromeExtensionDir, NOT_CONNECTED, writeChromeExtension, type Relay, type RelayOptions, type RelayTab, startRelay } from './relay.ts'
 import { createBrowserTools } from './tools.ts'
 
 // Agents browse in the user's own Chrome, through the Kothar Chrome extension (relay.ts): each space has a blue
@@ -251,7 +251,7 @@ export function createBrowserExtension(options: BrowserExtensionOptions = {}) {
         { type: 'text', text: `${NEEDS_CHROME}. Until it’s connected, agents can’t browse. To set it up:`, small: true, tone: 'warning' },
         { type: 'text', text: '1. In Chrome, open chrome://extensions and turn on Developer mode.', small: true },
         { type: 'text', text: '2. Click Load unpacked and pick this folder:', small: true },
-        { type: 'text', text: EXTENSION_DIR, mono: true, small: true, tone: 'muted', copy: true },
+        { type: 'text', text: chromeExtensionDir(host!.storage.dir), mono: true, small: true, tone: 'muted', copy: true },
         { type: 'text', text: '3. Click the Kothar extension’s icon and paste this code:', small: true },
       )
     } else {
@@ -332,6 +332,8 @@ export function createBrowserExtension(options: BrowserExtensionOptions = {}) {
       host = given
       // Kothar's own profiles, logins and all, and copies of the user's profiles, that an older Kothar made.
       for (const folder of OLD_PROFILE_FOLDERS) rmSync(join(host.storage.dir, folder), { recursive: true, force: true })
+      // The folder Chrome loads the Kothar extension from, up to date with this release.
+      writeChromeExtension(chromeExtensionDir(host.storage.dir))
       await startTheRelay()
     },
 

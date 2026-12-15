@@ -1,0 +1,9 @@
+{
+  "id": "browser",
+  "name": "Browser",
+  "version": "1.0.0",
+  "author": "Kothar",
+  "description": "Agents browse in your own Chrome, with your logins, through the Kothar Chrome extension: a tab group per space, and you sign in yourself when a site asks.",
+  "api": 1,
+  "uses": ["commands","events","files","instructions","network","panels","permissions","readChats","settings","tools"]
+}

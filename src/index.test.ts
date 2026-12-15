@@ -14,7 +14,7 @@ import browser, {
   SHOW_TOOL,
   YOUR_CHROME_INSTRUCTIONS,
 } from './index.ts'
-import { EXTENSION_DIR, extensionId, NOT_CONNECTED } from './relay.ts'
+import { extensionId, NOT_CONNECTED } from './relay.ts'
 import { fakeChrome, socketWith } from './test-chrome.ts'
 import { BROWSER_TOOL_NAMES } from './tools.ts'
 
@@ -154,7 +154,9 @@ it('Settings walks through installing and pairing the extension, and pairing tur
   expect(view()).toContain('Not connected')
   expect(view()).toContain('Load unpacked')
   expect(view()).toContain('chrome://extensions')
-  expect(view()).toContain(EXTENSION_DIR.replaceAll('\\', '\\\\'))
+  // The folder it wrote the Chrome extension into, in its own folder, ready for Load unpacked.
+  const folder = view().match(/"text":"([^"]*chrome-extension)"/)?.[1]
+  expect(folder && existsSync(join(folder, 'manifest.json'))).toBe(true)
   expect(view()).toContain('Needs the Chrome extension. Until it’s connected, agents can’t browse.')
   await pair()
   expect(view()).not.toContain('Load unpacked')
