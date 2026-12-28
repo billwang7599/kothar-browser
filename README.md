@@ -4,22 +4,16 @@ The Browser extension for [Kothar](https://github.com/billwang7599/kothar), a de
 
 Agents browse in your own Chrome, with your logins, through the Kothar Chrome extension: a tab group per space, and you sign in yourself when a site asks.
 
-## Installing it
+## This repo is no longer used
 
-In Kothar, open Settings → Extensions, turn on Community extensions, and install Browser from the Marketplace.
-It's a community extension: it uses only Kothar's public
-[extension API](https://github.com/billwang7599/kothar/blob/main/packages/extension-api/index.ts), the same one
-anyone's extension uses. `manifest.json` lists everything it does through that API (`uses`), and Kothar shows that
-list before you turn it on.
-
-Browser used to come with Kothar. An install from then is offered it once, with an Install button, and
-everything it saved (its settings and its files in Kothar's folder) is picked up again as it was.
+Browser is part of Kothar itself, so there's nothing to install: turn it on and connect Chrome in Settings → Browser.
+Its code lives in [Kothar's own repo](https://github.com/billwang7599/kothar/tree/main/extensions/browser) now. This is the older version that was installed from the Marketplace.
 
 ## The Chrome extension
 
 The Kothar Chrome extension (`src/chrome-extension/`) rides inside `main.mjs` (`npm run embed` writes
 `src/chrome-extension-files.ts` from it; `npm run check` fails when that's behind). At start, Browser writes it into
-its own folder in Kothar's, and Settings → Extensions → Browser shows that folder for Chrome's Load unpacked. Its id
+its own folder in Kothar's, and Settings → Browser shows that folder for Chrome's Load unpacked. Its id
 comes from the key in its manifest, so it's the same wherever it's loaded from, and the pairing code is kept. Someone
 who loaded it from inside the Kothar app, back when Browser came with Kothar, loads it once more from the new folder.
 
